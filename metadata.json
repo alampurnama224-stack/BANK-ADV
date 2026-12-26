@@ -1,0 +1,6 @@
+{
+  "name": "BankSheet — Input Data Bank & Dashboard",
+  "description": "Aplikasi input data bank, dashboard analitik, dan manajemen database terintegrasi langsung dengan Google Sheets.",
+  "requestFramePermissions": [],
+  "majorCapabilities": ["MAJOR_CAPABILITY_SERVER_SIDE_GEMINI_API"]
+}
