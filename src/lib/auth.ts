@@ -1,17 +1,57 @@
-import { initializeApp, getApps, getApp } from 'firebase/app';
+import { initializeApp, getApps, getApp, FirebaseOptions } from 'firebase/app';
 import {
   getAuth,
   signInWithPopup,
   GoogleAuthProvider,
   onAuthStateChanged,
+  Auth,
   User,
 } from 'firebase/auth';
-import firebaseConfig from '../../firebase-applet-config.json';
 
 export const SCOPES = ['https://www.googleapis.com/auth/spreadsheets'];
 
-const app = getApps().length > 0 ? getApp() : initializeApp(firebaseConfig);
-const auth = getAuth(app);
+const firebaseConfigModules = import.meta.glob<{
+  default?: Partial<FirebaseOptions>;
+}>('/firebase-applet-config.json', { eager: true });
+
+function resolveFirebaseConfig(): FirebaseOptions | null {
+  const fromJson = Object.values(firebaseConfigModules)[0]?.default;
+  if (fromJson?.apiKey && fromJson?.projectId) {
+    return {
+      apiKey: fromJson.apiKey,
+      authDomain: fromJson.authDomain,
+      projectId: fromJson.projectId,
+      storageBucket: fromJson.storageBucket,
+      messagingSenderId: fromJson.messagingSenderId,
+      appId: fromJson.appId,
+      measurementId: fromJson.measurementId,
+    };
+  }
+
+  const envApiKey = import.meta.env.VITE_FIREBASE_API_KEY;
+  const envProjectId = import.meta.env.VITE_FIREBASE_PROJECT_ID;
+  if (envApiKey && envProjectId) {
+    return {
+      apiKey: envApiKey,
+      authDomain:
+        import.meta.env.VITE_FIREBASE_AUTH_DOMAIN ||
+        `${envProjectId}.firebaseapp.com`,
+      projectId: envProjectId,
+      storageBucket: import.meta.env.VITE_FIREBASE_STORAGE_BUCKET,
+      messagingSenderId: import.meta.env.VITE_FIREBASE_MESSAGING_SENDER_ID,
+      appId: import.meta.env.VITE_FIREBASE_APP_ID,
+    };
+  }
+
+  return null;
+}
+
+const resolvedConfig = resolveFirebaseConfig();
+const auth: Auth | null = resolvedConfig
+  ? getAuth(
+      getApps().length > 0 ? getApp() : initializeApp(resolvedConfig)
+    )
+  : null;
 
 const provider = new GoogleAuthProvider();
 SCOPES.forEach((scope) => provider.addScope(scope));
@@ -28,6 +68,10 @@ export const initAuth = (
   onAuthSuccess?: (user: User, token: string) => void,
   onAuthFailure?: (user: User | null) => void
 ) => {
+  if (!auth) {
+    if (onAuthFailure) onAuthFailure(null);
+    return () => {};
+  }
   return onAuthStateChanged(auth, (user: User | null) => {
     if (user) {
       if (cachedAccessToken) {
@@ -48,6 +92,11 @@ export const googleSignIn = async (): Promise<{
   user: User;
   accessToken: string;
 } | null> => {
+  if (!auth) {
+    throw new Error(
+      'Konfigurasi login Google belum tersedia di server ini. Gunakan fitur "Koneksi Langsung Tanpa Login (Apps Script)" di menu Google Sheets.'
+    );
+  }
   try {
     isSigningIn = true;
     const result = await signInWithPopup(auth, provider);
@@ -85,5 +134,7 @@ export const clearAccessToken = () => {
 
 export const logout = async () => {
   cachedAccessToken = null;
-  await auth.signOut();
+  if (auth) {
+    await auth.signOut();
+  }
 };
