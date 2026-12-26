@@ -28,21 +28,6 @@ function resolveFirebaseConfig(): FirebaseOptions | null {
     };
   }
 
-  const envApiKey = import.meta.env.VITE_FIREBASE_API_KEY;
-  const envProjectId = import.meta.env.VITE_FIREBASE_PROJECT_ID;
-  if (envApiKey && envProjectId) {
-    return {
-      apiKey: envApiKey,
-      authDomain:
-        import.meta.env.VITE_FIREBASE_AUTH_DOMAIN ||
-        `${envProjectId}.firebaseapp.com`,
-      projectId: envProjectId,
-      storageBucket: import.meta.env.VITE_FIREBASE_STORAGE_BUCKET,
-      messagingSenderId: import.meta.env.VITE_FIREBASE_MESSAGING_SENDER_ID,
-      appId: import.meta.env.VITE_FIREBASE_APP_ID,
-    };
-  }
-
   return null;
 }
 
