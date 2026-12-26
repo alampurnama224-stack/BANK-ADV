@@ -19,6 +19,7 @@ import { SpreadsheetMeta, TransactionColumnMapping } from '../types/bank';
 import { columnIndexToLetter, extractSpreadsheetId } from '../lib/sheets';
 import {
   BANKSHEET_APPS_SCRIPT_CODE,
+  DEFAULT_WEB_APP_URL,
   isValidAppsScriptUrl,
   WebAppConfig,
 } from '../lib/appsScript';
@@ -87,7 +88,9 @@ export const SheetConnectionView: React.FC<SheetConnectionViewProps> = ({
   const [sheetUrlInput, setSheetUrlInput] = useState('');
   const [connectError, setConnectError] = useState<string | null>(null);
 
-  const [webAppUrlInput, setWebAppUrlInput] = useState(webAppConfig?.url || '');
+  const [webAppUrlInput, setWebAppUrlInput] = useState(
+    webAppConfig?.url || DEFAULT_WEB_APP_URL
+  );
   const [webAppSecretInput, setWebAppSecretInput] = useState(
     webAppConfig?.secret || ''
   );

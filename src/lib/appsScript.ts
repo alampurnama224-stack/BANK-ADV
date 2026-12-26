@@ -17,32 +17,44 @@ export interface WebAppConfig {
   secret?: string;
 }
 
+export const DEFAULT_WEB_APP_URL =
+  'https://script.google.com/macros/s/AKfycbzwk2XIvxS9yWrN4Cnm-VifJO6h4TtpaIEXy_GBY53BM_rWuK02BEdEHtuTOR_vQ5AT8A/exec';
+
 const WEB_APP_CONFIG_KEY = 'banksheet_webapp_config_v1';
+const WEB_APP_DISCONNECTED_KEY = 'banksheet_webapp_disconnected_v1';
 
 export function loadWebAppConfig(): WebAppConfig | null {
   try {
+    if (localStorage.getItem(WEB_APP_DISCONNECTED_KEY) === '1') {
+      return null;
+    }
     const raw = localStorage.getItem(WEB_APP_CONFIG_KEY);
-    if (!raw) return null;
-    const parsed = JSON.parse(raw);
-    if (
-      parsed &&
-      typeof parsed === 'object' &&
-      typeof parsed.url === 'string' &&
-      isValidAppsScriptUrl(parsed.url)
-    ) {
-      return {
-        url: parsed.url.trim(),
-        secret: typeof parsed.secret === 'string' ? parsed.secret : '',
-      };
+    if (raw) {
+      const parsed = JSON.parse(raw);
+      if (
+        parsed &&
+        typeof parsed === 'object' &&
+        typeof parsed.url === 'string' &&
+        isValidAppsScriptUrl(parsed.url)
+      ) {
+        return {
+          url: parsed.url.trim(),
+          secret: typeof parsed.secret === 'string' ? parsed.secret : '',
+        };
+      }
     }
   } catch {
     // Ignore storage read errors
   }
-  return null;
+  return {
+    url: DEFAULT_WEB_APP_URL,
+    secret: '',
+  };
 }
 
 export function saveWebAppConfig(config: WebAppConfig): void {
   try {
+    localStorage.removeItem(WEB_APP_DISCONNECTED_KEY);
     localStorage.setItem(
       WEB_APP_CONFIG_KEY,
       JSON.stringify({
@@ -58,6 +70,7 @@ export function saveWebAppConfig(config: WebAppConfig): void {
 export function clearWebAppConfig(): void {
   try {
     localStorage.removeItem(WEB_APP_CONFIG_KEY);
+    localStorage.setItem(WEB_APP_DISCONNECTED_KEY, '1');
   } catch {
     // Ignore storage errors
   }
